@@ -15,7 +15,6 @@ resources:
 - sharding/sharding_v1alpha1_provshard.yaml
 - sharding/shardingdatabase.yaml
 - sharding/sharding_v1alpha1_provshard_clonespec1.yaml
-- sidb/openshift_rbac.yaml
 - sidb/oraclerestdataservice_secrets.yaml
 - sidb/singleinstancedatabase.yaml
 - sidb/singleinstancedatabase_clone.yaml
