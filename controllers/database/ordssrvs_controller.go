@@ -1,5 +1,5 @@
 /*
-** Copyright (c) 2024 Oracle and/or its affiliates.
+** Copyright (c) 2026 Oracle and/or its affiliates.
 **
 ** The Universal Permissive License (UPL), Version 1.0
 **
@@ -674,7 +674,9 @@ func (r *OrdsSrvsReconciler) podTemplateSpecDefine(
 	ordssrvs *dbapi.OrdsSrvs,
 	rState *OrdsSrvsReconcileState,
 	_ ctrl.Request) (corev1.PodTemplateSpec, error) {
-	specVolumes, specVolumeMounts := r.VolumesDefine(ordssrvs, rState)
+	specVolumes, specVolumeMounts, initOnlyVolumeMounts := r.VolumesDefine(ordssrvs, rState)
+	initVolumeMounts := append([]corev1.VolumeMount(nil), specVolumeMounts...)
+	initVolumeMounts = append(initVolumeMounts, initOnlyVolumeMounts...)
 
 	const (
 		defaultHTTPPort  int32 = 8080
@@ -768,7 +770,7 @@ func (r *OrdsSrvsReconciler) podTemplateSpecDefine(
 					SecurityContext: securityContextDefine(),
 					Command:         []string{"/bin/bash", "-c", ordsSABase + "/scripts/ords_init.sh"},
 					Env:             initEnv,
-					VolumeMounts:    specVolumeMounts,
+					VolumeMounts:    initVolumeMounts,
 				}},
 				Containers: []corev1.Container{{
 					Image:           ordssrvs.Spec.Image,
@@ -936,11 +938,12 @@ func accessLogForwarderVolumeMountsDefine(rState *OrdsSrvsReconcileState) []core
 }
 
 // VolumesDefine defines the volumes for OrdsSrvs.
-func (r *OrdsSrvsReconciler) VolumesDefine(ordssrvs *dbapi.OrdsSrvs, rState *OrdsSrvsReconcileState) ([]corev1.Volume, []corev1.VolumeMount) {
+func (r *OrdsSrvsReconciler) VolumesDefine(ordssrvs *dbapi.OrdsSrvs, rState *OrdsSrvsReconcileState) ([]corev1.Volume, []corev1.VolumeMount, []corev1.VolumeMount) {
 
 	// Initialize the slice to hold specifications
 	var volumes []corev1.Volume
 	var volumeMounts []corev1.VolumeMount
+	var initOnlyVolumeMounts []corev1.VolumeMount
 
 	// scripts
 	scriptsVolume := configMapvolumeBuild(rState.ordssrvsScriptsConfigMapName, rState.ordssrvsScriptsConfigMapName, 0770)
@@ -1042,7 +1045,7 @@ func (r *OrdsSrvsReconciler) VolumesDefine(ordssrvs *dbapi.OrdsSrvs, rState *Ord
 		//	volumeMounts = append(volumeMounts, poolWalletVolumeMount)
 		//}
 
-		// DBWalletSecret -> /opt/oracle/sa/config/databases/POOL/network/admin/
+		// DBWalletSecret -> /opt/oracle/sa/config/databases/POOL/zipwallet/
 		if ordssrvs.Spec.PoolSettings[i].DBWalletSecret != nil {
 			dbWalletSecretName := ordssrvs.Spec.PoolSettings[i].DBWalletSecret.SecretName
 			volumeName := ordssrvs.Name + "-pool-zipwallet-" + poolKey
@@ -1051,29 +1054,36 @@ func (r *OrdsSrvsReconciler) VolumesDefine(ordssrvs *dbapi.OrdsSrvs, rState *Ord
 				volumes = append(volumes, poolDBWalletVolume)
 				definedVolumes[volumeName] = true
 			}
-			poolDBWalletVolumeMount := volumeMountBuild(volumeName, ordsSABase+"/config/databases/"+poolName+"/network/admin/", true)
+			poolDBWalletVolumeMount := volumeMountBuild(volumeName, ordsSABase+"/config/databases/"+poolName+"/zipwallet/", true)
 			volumeMounts = append(volumeMounts, poolDBWalletVolumeMount)
 		}
 
-		// TNSAdminSecret -> /opt/oracle/sa/config/databases/POOL/network/admin/
+		// Always provide network/admin, even when this pool has no TNS Secret.
+		poolTNSAdminVolumeName := ordssrvs.Name + "-pool-netadmin-" + poolKey
+		poolTNSAdminVolumePath := ordsSABase + "/config/databases/" + poolName + "/network/admin/"
+		poolTNSAdminVolume := emptyDirVolumeBuild(poolTNSAdminVolumeName)
 		if ordssrvs.Spec.PoolSettings[i].TNSAdminSecret != nil {
-			if ordssrvs.Spec.PoolSettings[i].DBWalletSecret == nil {
-				tnsSecretName := ordssrvs.Spec.PoolSettings[i].TNSAdminSecret.SecretName
-				poolTNSAdminVolumeName := ordssrvs.Name + "-pool-netadmin-" + poolKey
-				if !definedVolumes[poolTNSAdminVolumeName] {
-					poolTNSAdminVolume := secretVolumeBuild(poolTNSAdminVolumeName, tnsSecretName)
-					volumes = append(volumes, poolTNSAdminVolume)
-					definedVolumes[poolTNSAdminVolumeName] = true
-				}
-				poolTNSAdminVolumeMount := volumeMountBuild(poolTNSAdminVolumeName, ordsSABase+"/config/databases/"+poolName+"/network/admin/", true)
-				volumeMounts = append(volumeMounts, poolTNSAdminVolumeMount)
-			} else {
-				rState.specDebug.Info("Attribute TNSAdminSecret ignored, using DBWalletSecret for pool " + poolName)
-			}
+			tnsSecretName := ordssrvs.Spec.PoolSettings[i].TNSAdminSecret.SecretName
+			poolTNSAdminVolume = secretVolumeBuild(poolTNSAdminVolumeName, tnsSecretName)
 		}
+		poolTNSAdminVolumeMount := volumeMountBuild(poolTNSAdminVolumeName, poolTNSAdminVolumePath, true)
+		volumes = append(volumes, poolTNSAdminVolume)
+		volumeMounts = append(volumeMounts, poolTNSAdminVolumeMount)
 
+		// Shared init staging for split SQLcl connections and ZIP-backed ORDS installation.
+		pool := ordssrvs.Spec.PoolSettings[i]
+		hasZipWallet := pool.DBWalletSecret != nil ||
+			(ordssrvs.Spec.GlobalSettings.ZipWalletsSecretName != "" && pool.ZipWalletName != "")
+		if hasZipWallet {
+			poolUnzippedWalletVolumeName := ordssrvs.Name + "-unzip-" + poolKey
+			poolUnzippedWalletVolumePath := ordsSABase + "/config/databases/" + poolName + "/unzipped_wallet/"
+			poolUnzippedWalletVolume := emptyDirVolumeBuild(poolUnzippedWalletVolumeName)
+			poolUnzippedWalletVolumeMount := volumeMountBuild(poolUnzippedWalletVolumeName, poolUnzippedWalletVolumePath, false)
+			volumes = append(volumes, poolUnzippedWalletVolume)
+			initOnlyVolumeMounts = append(initOnlyVolumeMounts, poolUnzippedWalletVolumeMount)
+		}
 	}
-	return volumes, volumeMounts
+	return volumes, volumeMounts, initOnlyVolumeMounts
 }
 
 func volumeMountBuild(name string, path string, readOnly bool) corev1.VolumeMount {

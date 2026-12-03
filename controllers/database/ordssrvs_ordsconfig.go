@@ -1,5 +1,5 @@
 /*
-** Copyright (c) 2024 Oracle and/or its affiliates.
+** Copyright (c) 2026 Oracle and/or its affiliates.
 **
 ** The Universal Permissive License (UPL), Version 1.0
 **
@@ -182,16 +182,19 @@ func (r *OrdsSrvsReconciler) ConfigMapDefine(ctx context.Context, ordssrvs *dbap
 		// Pool Zip Wallet
 		var zipWalletPathEntry string
 		if ordssrvs.Spec.PoolSettings[poolIndex].DBWalletSecret != nil {
-			tnsadminEntry = ""
-			zipWalletPathEntry = conditionalEntry("db.wallet.zip.path", ordsSABase+"/config/databases/"+poolName+"/network/admin/"+ordssrvs.Spec.PoolSettings[poolIndex].DBWalletSecret.WalletName)
+			zipWalletPathEntry = conditionalEntry("db.wallet.zip.path", ordsSABase+"/config/databases/"+poolName+"/zipwallet/"+ordssrvs.Spec.PoolSettings[poolIndex].DBWalletSecret.WalletName)
 		}
 
 		// Shared Zip Wallets
 		// using shared zip wallet in fixed path /opt/oracle/sa/zipwallets
 		sharedZipWalletEntry := ""
 		if ordssrvs.Spec.GlobalSettings.ZipWalletsSecretName != "" && ordssrvs.Spec.PoolSettings[poolIndex].ZipWalletName != "" {
-			tnsadminEntry = ""
 			sharedZipWalletEntry = conditionalEntry("db.wallet.zip.path", "/opt/oracle/sa/zipwallets/"+ordssrvs.Spec.PoolSettings[poolIndex].ZipWalletName)
+		}
+
+		// Keep external TNS settings when a ZIP wallet is also configured.
+		if (zipWalletPathEntry != "" || sharedZipWalletEntry != "") && ordssrvs.Spec.PoolSettings[poolIndex].TNSAdminSecret == nil {
+			tnsadminEntry = ""
 		}
 
 		defData = map[string]string{

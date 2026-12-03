@@ -2,6 +2,11 @@
 
 Each pool can be configured to automatically install and upgrade the ORDS and/or APEX schemas in the database.
 
+If a pool gets its runtime credentials only from a Secure External Password
+Store (SEPS) ZIP wallet, the init container skips admin tasks, including ORDS
+and APEX schema installation and upgrades. This applies even when you supply
+admin credentials and enable auto-upgrade for the pool.
+
 ## ORDS autoUpgrade
 
 The ORDS version is determined by the ORDS image used for the OrdsSrvs resource.

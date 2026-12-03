@@ -74,6 +74,8 @@ spec:
 
 Replace `<db-host>`, `<port>`, `<service-name>`, and `<ords-version>` before applying.
 
+Tune the container CPU and memory requests and limits, along with the JVM memory settings, to suit your ORDS workload. See [Resource Requirements](./metadata_resources.md#resource-requirements) for an example.
+
 Apply it:
 
 ```bash

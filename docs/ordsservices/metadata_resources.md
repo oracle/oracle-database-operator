@@ -1,6 +1,6 @@
 # OrdsSrvs Controller: Additional Labels, Annotations, and Resource Settings
 
-This example shows how to customize labels, annotations, and container resource requirements for `OrdsSrvs`.
+This page describes how to configure labels, annotations, and container resources for `OrdsSrvs`.
 
 These options are useful when you want to:
 
@@ -10,9 +10,11 @@ These options are useful when you want to:
 
 ## Prerequisites
 
-See [OrdsSrvs prerequisites](../README.md#prerequisites).
+See [OrdsSrvs prerequisites](./README.md#prerequisites).
 
 ## Example Manifest
+
+This manifest is for demonstration only. Adapt it to your deployment.
 
 Save the following manifest as `ordssrvs-metadata.yaml`:
 
@@ -24,7 +26,6 @@ metadata:
   namespace: NAMESPACE
 spec:
   image: container-registry.oracle.com/database/ords:<ords-version>
-  jdkJavaOptions: "-Xms384M -Xmx640M"
 
   globalSettings:
     standalone.http.port: 8080
@@ -38,6 +39,7 @@ spec:
         secretName: <secret-name>
         passwordKey: dbAuth
 
+  jdkJavaOptions: "-Xms384M -Xmx640M"
   resources:
     requests:
       cpu: "1"
@@ -142,17 +144,26 @@ This ensures the operator keeps control of selector and system identity labels.
 
 The `spec.resources` section uses the standard Kubernetes `ResourceRequirements` structure.
 
-Example:
+Tune the container memory limit and the Java heap together. The CPU, memory, and heap values on this page are for demonstration only.
 
 ```yaml
-resources:
-  requests:
-    cpu: "1"
-    memory: "512Mi"
-  limits:
-    cpu: "2"
-    memory: "1Gi"
+spec:
+  jdkJavaOptions: "-Xms384M -Xmx640M"
+  resources:
+    requests:
+      cpu: "1"
+      memory: "512Mi"
+    limits:
+      cpu: "2"
+      memory: "1Gi"
 ```
+
+The operator passes `spec.jdkJavaOptions` to the JVM through the `JDK_JAVA_OPTIONS` environment variable. The Java heap holds objects allocated by ORDS and its libraries. In this example:
+
+* `-Xms384M` sets the initial heap size to `384Mi` when the JVM starts.
+* `-Xmx640M` allows the heap to grow to `640Mi` as the workload increases. With a `1Gi` container limit, this leaves `384Mi` for thread stacks, direct buffers, and other memory outside the heap.
+
+If you want the maximum heap to scale with the container memory limit, you can use `-XX:MaxRAMPercentage` in place of `-Xmx`. For example, `-XX:MaxRAMPercentage=60.0` targets a maximum heap of about `614Mi` when the JVM detects a `1Gi` limit. You can still set the initial heap independently with `-Xms`.
 
 These resource settings are applied to both:
 
@@ -165,7 +176,7 @@ This is useful when you want to:
 * Influence placement on worker nodes through Kubernetes scheduling
 * Support cost management and capacity planning in shared clusters
 
-You can configure `spec.resources` together with `jdkJavaOptions` to reserve memory for the Java process. For example, if you increase `-Xms` or `-Xmx`, set container memory requests and limits high enough to accommodate the Java heap and remaining native or non-heap memory used by ORDS and the JVM. Make sure the requested memory can actually be allocated on cluster nodes, or the pod may remain pending.
+Kubernetes uses the resource requests to schedule the pod. If no eligible node can satisfy the requests, the pod may remain pending.
 
 ## What This Example Produces
 
@@ -193,4 +204,3 @@ From the example manifest:
 * Labels reserved by the operator are treated as reserved and ignored even if specified by the user.
 * Annotations are not filtered in the same way as labels.
 * `spec.resources` uses standard Kubernetes resource syntax and applies to both init and main ORDS containers.
-* When `jdkJavaOptions` increases Java memory usage, make sure the requested and limited container memory still fits available node capacity.

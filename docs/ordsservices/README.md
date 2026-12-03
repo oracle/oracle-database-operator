@@ -120,6 +120,7 @@ These pages describe the main OrdsSrvs behavior and operational procedures.
 
 * [Quick Start](./quickstart.md)
 * [API Reference](./api.md)
+* [Labels, Annotations, and Resource Settings](./metadata_resources.md)
 * [OpenShift Deployment](./openshift.md)
 * [ORDS and APEX schema automatic installation/upgrade](./autoupgrade.md)
 * [HTTP Access Logs](./access_log.md)
@@ -130,6 +131,7 @@ These pages describe the main OrdsSrvs behavior and operational procedures.
 ## Configuration examples
 
 These pages provide scenario-specific OrdsSrvs manifests and configuration.
+Tune the container CPU and memory requests and limits, along with the JVM memory settings, to suit your ORDS workload. See [Resource Requirements](./metadata_resources.md#resource-requirements) for an example.
 
 * [Pre-existing Database](./examples/existing_db.md)
 * [Containerized Single Instance Database (SIDB)](./examples/sidb_container.md)
@@ -141,10 +143,15 @@ These pages provide scenario-specific OrdsSrvs manifests and configuration.
 * [Deploying ORDS with Central Configuration Server](./examples/central_configuration.md)
 * [Central Configuration Server with shared zip Wallets](./examples/cc_zip_wallets.md)
 * [Instance API](./examples/instance_api.md)
-* [Metadata and Resources Example](./examples/metadata_resources.md)
 * [OrdsSrvs Observability using Prometheus and Grafana](./examples/observability.md)
 
 ## Change Log
+
+### Version 2.4
+
+* **Database Connectivity: ZIP wallets with external `tnsnames.ora`**
+
+  OrdsSrvs can use a ZIP wallet and an external `tnsnames.ora` from separate Kubernetes Secrets for the same connection pool. See the [configuration example](./examples/tnsnames.md#external-tnsnamesora-and-a-zip-wallet).
 
 ### Version 2.3
 
@@ -174,14 +181,14 @@ Added support for persisting HTTP access logs with `spec.accessLogPersistence`, 
 Added support for enabling the ORDS Instance API and bootstrapping the administrator user/password from a Kubernetes Secret through `spec.globalSettings.instanceAPIAdminUser`. [Instance API Example](./examples/instance_api.md)
 
 * **Additional Labels and Annotations**
-Added support for custom labels and annotations on generated resources through `spec.commonMetadata`. [Metadata and Resources Example](./examples/metadata_resources.md)
+Added support for custom labels and annotations on generated resources through `spec.commonMetadata`. [Labels, Annotations, and Resource Settings](./metadata_resources.md)
 
 * **Resource Specification**  
-Added support for configuring CPU and memory resource requests and limits for ORDS containers through `spec.resources`. [Metadata and Resources Example](./examples/metadata_resources.md)
+Added support for configuring CPU and memory resource requests and limits for ORDS containers through `spec.resources`. [Labels, Annotations, and Resource Settings](./metadata_resources.md)
 
 * **JDK_JAVA_OPTIONS**  
 Added support for passing JVM options to ORDS through the `JDK_JAVA_OPTIONS` environment variable with `spec.jdkJavaOptions`.
-[Metadata and Resources Example](./examples/metadata_resources.md)
+[Labels, Annotations, and Resource Settings](./metadata_resources.md)
 
 * **BUG FIX: GraphQL Parameter Syntax**  
 Fixed the GraphQL configuration parameter syntax by supporting the correct property name `spec.globalSettings."feature.graphql.max.nesting.depth"`.

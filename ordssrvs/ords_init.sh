@@ -1,5 +1,5 @@
 #!/bin/bash
-## Copyright (c) 2006, 2024, Oracle and/or its affiliates.
+## Copyright (c) 2006, 2026, Oracle and/or its affiliates.
 ##
 ## The Universal Permissive License (UPL), Version 1.0
 ##
@@ -130,7 +130,7 @@ prepare_pool_connect_string() {
 	local -r _user="${3%%/ *}"
 	local -r _pwd="${4}"
 
-	sub "connect string"
+	sub "Connect string"
     if [[ -n "${_user}" ]]
 	then
 	  echo "username       : ${_user}"
@@ -172,28 +172,135 @@ prepare_pool_connect_string() {
 }
 
 #------------------------------------------------------------------------------
-function setup_sql_environment(){
+function check_wallet_unzip_needed(){
 
-	sub "Configuring sql environment"
+	config[unzipped_wallet_path]=""
+	config[wallet_zip_has_tns]=false
+	config[unzip_needed]=false
+	# Read paths through the existing ORDS configuration command.
+	local _tns_admin _wallet_zip_path _status
 
-        ## Get TNS_ADMIN location
-        local -r _tns_admin=$($ords_cfg_cmd get db.tnsDirectory 2>&1| tail -1)
-        if [[ ! $_tns_admin =~ "Cannot get setting" ]]; then
-                echo "Setting: TNS_ADMIN=${_tns_admin}"
-                export TNS_ADMIN=${_tns_admin}
-				[[ -d ${TNS_ADMIN} ]] && ls -l "${TNS_ADMIN}"
-        fi
+	config[tns_admin]=""
+	_tns_admin=$($ords_cfg_cmd get db.tnsDirectory 2>&1)
+	_status=$?
+	_tns_admin="${_tns_admin##*$'\n'}"
+	if [[ ${_tns_admin} == *"Cannot get setting"* ]]; then
+		_tns_admin=""
+	elif (( _status != 0 )) || [[ ${_tns_admin} != /* ]]; then
+		echo "ERROR: Unable to read db.tnsDirectory: ${_tns_admin}"
+		return 1
+	fi
+	config[tns_admin]="${_tns_admin}"
 
-        ## Get ADB Wallet
-        # echo "Checking db.wallet.zip.path"
-        local -r _wallet_zip_path=$($ords_cfg_cmd get db.wallet.zip.path 2>&1| tail -1)
-        if [[ ! $_wallet_zip_path =~ "Cannot get setting" ]]; then
-                config[cloudconfig]="${_wallet_zip_path}"
-                echo "db.wallet.zip.path is set, using : set cloudconfig ${config[cloudconfig]}"
-        fi
+	config[wallet_zip_path]=""
+	_wallet_zip_path=$($ords_cfg_cmd get db.wallet.zip.path 2>&1)
+	_status=$?
+	_wallet_zip_path="${_wallet_zip_path##*$'\n'}"
+	if [[ ${_wallet_zip_path} == *"Cannot get setting"* ]]; then
+		_wallet_zip_path=""
+	elif (( _status != 0 )) || [[ ${_wallet_zip_path} != /* ]]; then
+		echo "ERROR: Unable to read db.wallet.zip.path: ${_wallet_zip_path}"
+		return 1
+	fi
+	config[wallet_zip_path]="${_wallet_zip_path}"
+
+	if [[ -z ${config[wallet_zip_path]} ]]; then
+		return 0
+	fi
+
+	sub "Wallet preparation check"
+	echo "ZIP wallet path        : ${config[wallet_zip_path]}"
+	if [[ -n ${config[tns_admin]} ]]; then
+		echo "External TNS directory : ${config[tns_admin]}"
+		echo "External tnsnames.ora   : ${_tns_admin%/}/tnsnames.ora"
+	fi
+	local _wallet_entries
+	_wallet_entries=$(jar tf "${_wallet_zip_path}")
+	local _rc=$?
+	if (( _rc > 0 )); then
+		echo "ERROR: Unable to inspect wallet ${_wallet_zip_path}"
+		return "${_rc}"
+	fi
+	echo "ZIP wallet entries:"
+	printf '%s\n' "${_wallet_entries}"
+	if grep -Fxq 'tnsnames.ora' <<< "${_wallet_entries}"; then
+		config[wallet_zip_has_tns]=true
+		echo "ZIP contains tnsnames.ora: yes"
+	elif grep -q '/tnsnames\.ora$' <<< "${_wallet_entries}"; then
+		echo "ERROR: Bundled tnsnames.ora must be at the root of the ZIP wallet"
+		return 1
+	else
+		echo "ZIP contains tnsnames.ora: no"
+		if [[ -z ${config[tns_admin]} || ! -f "${_tns_admin}/tnsnames.ora" ]]; then
+			echo "ERROR: ZIP wallet has no tnsnames.ora and no external TNS file is available"
+			return 1
+		fi
+		# SQLcl needs the wallet assembled with the external TNS files.
+		config[unzip_needed]=true
+	fi
 
 	return 0
+}
 
+function prepare_unzipped_wallet(){
+
+	config[unzipped_wallet_path]=""
+	local -r _tns_admin="${config[tns_admin]}"
+	local -r _wallet_zip_path="${config[wallet_zip_path]}"
+	local -i _rc=0
+
+	sub "Preparing unzipped wallet"
+	echo "WARNING: Unzipped wallet is for init SQLcl and ORDS installation only; ORDS runtime uses original files."
+	local -r _unzipped_wallet_dir="${ORDS_CONFIG}/databases/${pool_name}/unzipped_wallet"
+	echo "Extracting ZIP wallet into ${_unzipped_wallet_dir}"
+	mkdir -p "${_unzipped_wallet_dir}" || return 1
+	rm -rf "${_unzipped_wallet_dir}/"* || return 1
+	pushd "${_unzipped_wallet_dir}" > /dev/null || return 1
+	jar xf "${_wallet_zip_path}"
+	_rc=$?
+	popd > /dev/null || return 1
+	if (( _rc > 0 )); then
+		echo "ERROR: Unable to extract wallet ${_wallet_zip_path}"
+		return "${_rc}"
+	fi
+	if [[ ${config[wallet_zip_has_tns]} != "true" ]]; then
+		cp -L "${_tns_admin}/tnsnames.ora" "${_unzipped_wallet_dir}/" || return 1
+	fi
+	chmod -R go-rwx "${_unzipped_wallet_dir}/"* || return 1
+	config[unzipped_wallet_path]="${_unzipped_wallet_dir}"
+
+	return 0
+}
+
+function setup_sql_environment(){
+
+	sub "Configuring SQLcl environment"
+
+	# These settings belong to this pool's SQLcl processes, not ORDS itself.
+	config[cloudconfig]=""
+	config[cloudconfig_command]=""
+	config[sqlcl_tns_admin]="${config[tns_admin]}"
+	config[sqlcl_wallet_location]=""
+	if [[ -n ${config[unzipped_wallet_path]} && ${config[wallet_zip_has_tns]} != "true" ]]; then
+		config[sqlcl_tns_admin]="${config[unzipped_wallet_path]}"
+		config[sqlcl_wallet_location]="${config[unzipped_wallet_path]}"
+	elif [[ -n ${config[wallet_zip_path]} ]]; then
+		# Complete ZIP wallets retain SQLcl's bundled cloud configuration handling.
+		config[cloudconfig]="${config[wallet_zip_path]}"
+		config[cloudconfig_command]="set cloudconfig ${config[wallet_zip_path]}"
+	fi
+	echo "SQLcl TNS_ADMIN       : ${config[sqlcl_tns_admin]}"
+	echo "SQLcl wallet location : ${config[sqlcl_wallet_location]}"
+	echo "SQLcl cloudconfig     : ${config[cloudconfig]}"
+
+	# Applied by both SQL runners without changing the parent environment.
+	sqlcl_env=(-u TNS_ADMIN)
+	[[ -n ${config[sqlcl_tns_admin]} ]] && sqlcl_env+=("TNS_ADMIN=${config[sqlcl_tns_admin]}")
+	if [[ -n ${config[sqlcl_wallet_location]} ]]; then
+		sqlcl_env+=("JAVA_TOOL_OPTIONS=${JAVA_TOOL_OPTIONS:+${JAVA_TOOL_OPTIONS} }-Doracle.net.wallet_location=${config[sqlcl_wallet_location]}")
+	fi
+
+	return 0
 }
 
 function run_sql {
@@ -208,10 +315,10 @@ function run_sql {
 	fi
 
 	# NOTE to maintainer; the heredoc must be TAB indented
-	_output=$(sql -S -nohistory -noupdates /nolog <<-EOSQL
+	_output=$(env "${sqlcl_env[@]}" sql -S -nohistory -noupdates /nolog <<-EOSQL
 		WHENEVER SQLERROR EXIT 1
 		WHENEVER OSERROR EXIT 1
-		set cloudconfig ${config[cloudconfig]}
+		${config[cloudconfig_command]}
 		connect ${config[connect]}
 		set serveroutput on size 10000 echo off pause off feedback off
 		set heading ${_heading} wrap off linesize 1000 pagesize 0
@@ -241,10 +348,10 @@ function run_sql_stream {
 	fi
 
 	# NOTE to maintainer; the heredoc must be TAB indented
-	sql -S -nohistory -noupdates /nolog <<-EOSQL
+	env "${sqlcl_env[@]}" sql -S -nohistory -noupdates /nolog <<-EOSQL
 		WHENEVER SQLERROR EXIT 1
 		WHENEVER OSERROR EXIT 1
-		set cloudconfig ${config[cloudconfig]}
+		${config[cloudconfig_command]}
 		connect ${config[connect]}
 		set serveroutput on size 10000 echo off pause off feedback off
 		set heading off wrap off linesize 1000 pagesize 0
@@ -540,16 +647,34 @@ ords_upgrade() {
 
         if [[ -n "${config[dbadminuser]}" ]]; then
 
-                echo "Performing ORDS install/upgrade as ${config[dbadminuser]} into ${config[dbusername]} on pool ${_pool_name}"
-                if [[ ${_pool_name} == "default" ]]; then
-                        ords --config "$ORDS_CONFIG" install --db-only \
-                                --admin-user "${config[dbadminuser]}" --password-stdin <<< "${config["dbadminuserpassword"]}"
-                        _rc=$?
-                else
-                        ords --config "$ORDS_CONFIG" install --db-pool "${_pool_name}" --db-only \
-                                --admin-user "${config[dbadminuser]}" --password-stdin <<< "${config["dbadminuserpassword"]}"
-                        _rc=$?
+                local -a _connection_args=()
+                if [[ ${config[dbconnectiontype]} == "zipWallet" ]]; then
+                        local _tns_alias
+                        _tns_alias=$($ords_cfg_cmd get db.wallet.zip.service) || {
+                                echo "ERROR: Unable to read db.wallet.zip.service for pool ${_pool_name}"
+                                return 1
+                        }
+                        _tns_alias="${_tns_alias##*$'\n'}"
+                        if [[ -z ${_tns_alias} || ${_tns_alias} == *"Cannot get setting"* ]]; then
+                                echo "ERROR: Missing db.wallet.zip.service for pool ${_pool_name}"
+                                return 1
+                        fi
+                        if [[ -z ${config[unzipped_wallet_path]} ]]; then
+                                prepare_unzipped_wallet || return 1
+                        fi
+                        _connection_args=(--db-tns-dir "${config[unzipped_wallet_path]}" --db-tns-alias "${_tns_alias}")
                 fi
+
+                local -a _pool_name_args=()
+                if [[ ${_pool_name} != "default" ]]; then
+                        _pool_name_args=(--db-pool "${_pool_name}")
+                fi
+
+                echo "Performing ORDS install/upgrade as ${config[dbadminuser]} into ${config[dbusername]} on pool ${_pool_name}"
+                ords --config "$ORDS_CONFIG" install "${_pool_name_args[@]}" --db-only \
+                        --admin-user "${config[dbadminuser]}" "${_connection_args[@]}" \
+                        --password-stdin <<< "${config[dbadminuserpassword]}"
+                _rc=$?
 
                 # Dar be bugs below deck with --db-user so using the above
                 # ords --config "$ORDS_CONFIG" install --db-pool "$1" --db-only \
@@ -800,7 +925,7 @@ function apex_housekeeping(){
 #------------------------------------------------------------------------------
 function pool_parameters(){
 
-	sub "pool parameters"
+	sub "Pool parameters"
     apex_upgrade_var=${pool_prefix}_autoupgrade_apex
     apex_upgrade=${!apex_upgrade_var}
 	[[ -z "$apex_upgrade" ]] && apex_upgrade=false
@@ -811,24 +936,12 @@ function pool_parameters(){
 	[[ -z "$ords_upgrade" ]] && ords_upgrade=false
     echo "${pool_name} - autoupgrade_ords  : ${ords_upgrade}"
 
-	pool_ords_wallet_path="${ORDS_CONFIG}/databases/${pool_name}/wallet"
-	pool_ords_wallet="${pool_ords_wallet_path}/cwallet.sso"
 
 }
 
 pool_admin_setup(){
 
 	sub "Admin Setup"
-	# dbadminuserpassword
-	if [[ (-z "${config[dbadminuserpassword]}") && (-f "${pool_ords_wallet}") ]]
-	then
-	    ls -l "${pool_ords_wallet}"
-		echo "Admin password not set and wallet exists, reading admin password from wallet"
-		PKILIB="/opt/oracle/sqlcl/lib/oraclepki.jar"
-		PKICLASS="oracle.security.pki.OracleSecretStoreTextUI"
-		PKIENTRY="db.adminUser.password"
-		config[dbadminuserpassword]=$(java -cp ${PKILIB} ${PKICLASS} -wrl "${pool_ords_wallet_path}" -viewEntry ${PKIENTRY}|grep ${PKIENTRY}|cut -f2 -d=|cut -f2 -d\ )
-	fi
 
 	_connect=""
 	prepare_pool_connect_string _connect "${config[dbconnectiontype]}" "${config[dbadminuser]}" "${config[dbadminuserpassword]}"
@@ -890,18 +1003,7 @@ pool_admin_setup(){
 
 pool_check(){
 
-	sub "SQL Test"
-	
-	# dbpassword from wallet
-	if [[ (-z "${config[dbpassword]}" ) && (-f "${pool_ords_wallet}") ]]
-	then
-	    ls -l "${pool_ords_wallet}"
-		echo "Password not set and wallet exists, reading password from wallet"
-		PKILIB="/opt/oracle/sqlcl/lib/oraclepki.jar"
-		PKICLASS="oracle.security.pki.OracleSecretStoreTextUI"
-		PKIENTRY="db.password"
-		config["dbpassword"]=$(java -cp ${PKILIB} ${PKICLASS} -wrl "${pool_ords_wallet_path}" -viewEntry ${PKIENTRY}|grep ${PKIENTRY}|cut -f2 -d=|cut -f2 -d\ )
-	fi
+
 
 	if [[ (-z ${config[dbpassword]} ) ]]
 	then
@@ -917,6 +1019,7 @@ pool_check(){
 		return 0
 	fi
 
+	sub "SQL Check"
 	local -r _sqlcheck="
 			set lines 1000 pages 100 feed off 
 			WHENEVER SQLERROR EXIT SQL.ERROR
@@ -931,6 +1034,8 @@ pool_check(){
 			  FROM dual;
 			prompt  
 			select banner from v\$version;
+			set heading off
+			SELECT 'SQLCHECK' FROM DUAL;
 	"
 	echo "Checking sql connection for pool ${pool_name}"
 	_checkoutput=""
@@ -947,7 +1052,13 @@ pool_check(){
 		return $_rc
 	fi
 
-	echo "SQL check SUCCESS"
+	# SQLcl can exit zero without connecting; require the final query result.
+	if ! grep -q '^[[:space:]]*SQLCHECK[[:space:]]*$' <<< "${_checkoutput}"; then
+		echo "SQL check FAILED: SQLCHECK result not returned"
+		return 1
+	fi
+
+	echo "SQL Check SUCCESS"
 }
 
 pool_prefix_from_pool_name() {
@@ -972,6 +1083,7 @@ pool_prefix_from_pool_name() {
 #------------------------------------------------------------------------------
 # INIT
 #------------------------------------------------------------------------------
+declare -a sqlcl_env
 declare -A pool_exit
 sep
 sub "OrdsSrvs init"
@@ -1036,6 +1148,22 @@ for pool in "${ORDS_CONFIG}/databases/"*; do
       continue
     fi
 
+	check_wallet_unzip_needed
+	rc=$?
+	if (( rc > 0 )); then
+      pool_exit[${pool_name}]=1
+      continue
+    fi
+
+	if [[ ${config[unzip_needed]} == "true" ]]; then
+		prepare_unzipped_wallet
+		rc=$?
+		if (( rc > 0 )); then
+			pool_exit[${pool_name}]=1
+			continue
+		fi
+	fi
+
 	setup_sql_environment
     rc=$?
     if (( rc > 0 )); then
@@ -1047,8 +1175,9 @@ for pool in "${ORDS_CONFIG}/databases/"*; do
 	echo "pool             : ${pool_name}"
 	echo "dbadminuser      : ${config[dbadminuser]}"
 	echo "dbconnectiontype : ${config[dbconnectiontype]}"
-	if [[ (-n "${config[dbadminuser]}") ]]
-	then
+	if [[ -n ${config[dbadminuser]} && -n ${config[wallet_zip_path]} && -z ${config[dbusername]} && -z ${config[dbpassword]} ]]; then
+		echo "WARNING: Skipping admin tasks, explicit runtime-user password not available."
+	elif [[ -n ${config[dbadminuser]} ]]; then
 	  pool_admin_setup
       rc=$?
 	  if (( rc > 0 )); then

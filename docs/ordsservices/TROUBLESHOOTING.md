@@ -139,6 +139,29 @@ Dump the init container log:
 ```bash
 kubectl logs --since=0 <podname> -c ordssrvs-init -n <namespace>
 ```
+
+### ZIP wallet initialization
+
+OrdsSrvs extracts a ZIP wallet during init in two cases.
+
+- **SQLcl connection check with an external `tnsnames.ora`.** ORDS supports a
+  ZIP wallet and a separate `tnsnames.ora`, but SQLcl cannot use that layout
+  directly. When the ZIP lacks `tnsnames.ora`, init extracts the wallet into
+  `unzipped_wallet/` and copies `tnsnames.ora` there from `tnsAdminSecret`.
+- **ORDS install/upgrade for a `zipWallet` pool.** When the ZIP contains
+  `tnsnames.ora` at its root, SQLcl uses the ZIP directly through `CLOUDCONFIG`.
+  If the install/upgrade admin task runs, init extracts the ZIP so the installer
+  can resolve the TNS alias. The admin password comes from `db.adminUser.secret`.
+  Init skips this task for pools whose runtime credentials come only from a SEPS wallet.
+
+The `unzipped_wallet/` volume is mounted only in the init container. At runtime,
+ORDS uses the original ZIP wallet and any external TNS files from their
+configured locations.
+
+If SQLcl cannot resolve the alias, use the ZIP entry list in the `ordssrvs-init`
+log to identify which `tnsnames.ora` to check. If the file is supplied separately,
+verify that `tnsAdminSecret` contains it and that it defines the pool's TNS alias.
+
 ### Runtime pool errors
 
 For pool connection failures after startup, inspect the main ORDS container:
