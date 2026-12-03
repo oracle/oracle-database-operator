@@ -1,41 +1,41 @@
 <!-- vscode-markdown-toc -->
-* 1. [WHAT'S NEW](#WHATSNEW)
-  * 1.1. [KUBECTL GET LRPDB FORMAT](#KUBECTLGETLRPDBFORMAT)
-  * 1.2. [KUBECTL GET LREST FORMAT](#KUBECTLGETLRESTFORMAT)
-* 1. [STEP BY STEP CONFIGURATION](#STEPBYSTEPCONFIGURATION)
-  * 2.1. [MULTIPLE NAMESPACE SETUP](#MULTIPLENAMESPACESETUP)
-  * 2.2. [APPLY ROLE BINDING](#APPLYROLEBINDING)
-  * 2.3. [CREATE THE OPERATOR](#CREATETHEOPERATOR)
-  * 2.4. [CLUSTERROLE AND CLUSTERROLEBINDING FOR NODEPORT SERVICES](#CLUSTERROLEANDCLUSTERROLEBINDINGFORNODEPORTSERVICES)
-  * 2.5. [CONTAINER DATABASE SETUP](#CONTAINERDATABASESETUP)
-  * 2.6. [CDB CONNECTION](#CDBCONNECTION)
-    * 2.6.1. [TNS STRING SPECIFICATION](#TNSSTRINGSPECIFICATION)
-    * 2.6.2. [TNSNAMES.ORA TOPOLOGY](#TNSNAMES.ORATOPOLOGY)
-  * 2.7. [HOST:PORT](#HOST:PORT)
-  * 2.8. [CDB CREDENTIALS](#CDBCREDENTIALS)
-    * 2.8.1. [OPENSSL3 EXAMPLE](#OPENSSL3EXAMPLE)
-    * 2.8.1. [NATIVE EXAMPLE](#NATIVEEXAMPLE)
-    * 2.8.2. [ORAPKI EXAMPLE](#ORAPKIEXAMPLE)
-  * 2.10. [CREATE LREST POD](#CREATELRESTPOD)
-  * 2.11. [OPENSHIFT CONFIGURATION](#OPENSHIFTCONFIGURATION)
-  * 2.12. [CREATE PDB](#CREATEPDB)
-    * 2.12.1. [PDB CONFIG MAP](#PDBCONFIGMAP)
-  * 2.13. [OPEN PDB](#OPENPDB)
-  * 2.14. [CLOSE PDB](#CLOSEPDB)
-  * 2.15. [CLONE PDB](#CLONEPDB)
-  * 2.16. [UNPLUG PDB](#UNPLUGPDB)
-  * 2.17. [PLUG PDB](#PLUGPDB)
-  * 2.18. [DELETE PDB](#DELETEPDB)
-* 1. [PDB APPLICATION USER CREATION](#PDBAPPLICATIONUSERCREATION)
-* 1. [SQL/PLSQL SCRIPT EXECUTION](#SQLPLSQLSCRIPTEXECUTION)
-  * 4.1. [APPLY PL/SQL CONFIG MAP](#APPLYPLSQLCONFIGMAP)
-  * 4.2. [LIMITATIONS](#LIMITATIONS)
-* 1. [TROUBLESHOOTING](#TROUBLESHOOTING)
-  * 5.1. [Get Rid of Error Status](#GetRidofErrorStatus)
-  * 5.2. [TRACE LEVEL](#TRACELEVEL)
-* 1. [UPGRADE EXISTING INSTALLATION](#UPGRADEEXISTINGINSTALLATION)
-* 1. [DEPLOY MULTITENANT CONTROLLERS ON A CDB WITH EXISTING PDBS](#DEPLOYMULTITENANTCONTROLLERSONACDBWITHEXISTINGPDBS)
-* 1. [KNOWN ISSUES](#KNOWNISSUES)
+* 1. [WHAT'S NEW](#whats-new)
+  * 1.1. [KUBECTL GET LRPDB FORMAT](#kubectl-get-lrpdb-format)
+  * 1.2. [KUBECTL GET LREST FORMAT](#kubectl-get-lrest-format)
+* 1. [STEP BY STEP CONFIGURATION](#step-by-step-configuration)
+  * 2.1. [MULTIPLE NAMESPACE SETUP](#multiple-namespace-setup)
+  * 2.2. [APPLY ROLE BINDING](#apply-role-binding)
+  * 2.3. [CREATE THE OPERATOR](#create-the-operator)
+  * 2.4. [CLUSTERROLE AND CLUSTERROLEBINDING FOR NODEPORT SERVICES](#clusterrole-and-clusterrolebinding-for-nodeport-services)
+  * 2.5. [CONTAINER DATABASE SETUP](#container-database-setup)
+  * 2.6. [CDB CONNECTION](#cdb-connection)
+    * 2.6.1. [TNS STRING SPECIFICATION](#tns-string-specification)
+    * 2.6.2. [TNSNAMES.ORA TOPOLOGY](#tnsnames-ora-topology)
+  * 2.7. [HOST:PORT](#host-port)
+  * 2.8. [CDB CREDENTIALS](#cdb-credentials)
+    * 2.8.1. [OPENSSL3 EXAMPLE](#openssl3-example)
+    * 2.8.2. [NATIVE EXAMPLE](#native-example)
+    * 2.8.3. [ORAPKI EXAMPLE](#orapki-example)
+  * 2.10. [CREATE LREST POD](#create-lrest-pod)
+  * 2.11. [OPENSHIFT CONFIGURATION](#openshift-configuration)
+  * 2.12. [CREATE PDB](#create-pdb)
+    * 2.12.1. [PDB CONFIG MAP](#pdb-config-map)
+  * 2.13. [OPEN PDB](#open-pdb)
+  * 2.14. [CLOSE PDB](#close-pdb)
+  * 2.15. [CLONE PDB](#clone-pdb)
+  * 2.16. [UNPLUG PDB](#unplug-pdb)
+  * 2.17. [PLUG PDB](#plug-pdb)
+  * 2.18. [DELETE PDB](#delete-pdb)
+* 1. [PDB APPLICATION USER CREATION](#pdb-application-user-creation)
+* 1. [SQL/PLSQL SCRIPT EXECUTION](#sql-plsql-script-execution)
+  * 4.1. [APPLY PL/SQL CONFIG MAP](#apply-plsql-config-map)
+  * 4.2. [LIMITATIONS](#limitations)
+* 1. [TROUBLESHOOTING](#troubleshooting)
+  * 5.1. [Get Rid of Error Status](#get-rid-of-error-status)
+  * 5.2. [TRACE LEVEL](#trace-level)
+* 1. [UPGRADE EXISTING INSTALLATION](#upgrade-existing-installation)
+* 1. [DEPLOY MULTITENANT CONTROLLERS ON A CDB WITH EXISTING PDBS](#deploy-multitenant-controllers-on-a-cdb-with-existing-pdbs)
+* 1. [KNOWN ISSUES](#known-issues)
 
 <!-- vscode-markdown-toc-config
 	numbering=true
@@ -51,7 +51,7 @@ The multitenant controllers enable the capability of PDB lifecycle  management. 
 
 See also the [Quick Start](./usecase/README.md) for the shortest `lrest lrpdb` setup using a reachable Oracle database.
 
-## 1. <a name='WHATSNEW'></a>WHAT'S NEW
+## 1. <a id='whats-new' name='WHATSNEW'></a>WHAT'S NEW
 
 ![kubectlget_format](./images/KubectlGetSchema2.jpg)
 
@@ -63,7 +63,7 @@ See also the [Quick Start](./usecase/README.md) for the shortest `lrest lrpdb` s
 
 * Oracle Wallet secret (`orapki`)
 
-* [SQL/PLSQL script execution](#sqlplsql-script-execution) using Kubernetes ConfigMaps.
+* [SQL/PLSQL script execution](#sql-plsql-script-execution) using Kubernetes ConfigMaps.
 
 * **VERSION 2.2**
 
@@ -83,7 +83,7 @@ See also the [Quick Start](./usecase/README.md) for the shortest `lrest lrpdb` s
 
 * LREST connection monitoring and retry after an instance failure
 
-### 1.1. <a name='KUBECTLGETLRPDBFORMAT'></a>KUBECTL GET LRPDB FORMAT
+### 1.1. <a id='kubectl-get-lrpdb-format' name='KUBECTLGETLRPDBFORMAT'></a>KUBECTL GET LRPDB FORMAT
 
 | Name          | Description                                             |
 |---------------|---------------------------------------------------------|
@@ -133,7 +133,7 @@ See also the [Quick Start](./usecase/README.md) for the shortest `lrest lrpdb` s
 > If an error code occurs, the reconciliation loop does not take any action. You must manually reset the status. See
 [Get rid of error status](#get-rid-of-error-status).
 
-### 1.2. <a name='KUBECTLGETLRESTFORMAT'></a>KUBECTL GET LREST FORMAT
+### 1.2. <a id='kubectl-get-lrest-format' name='KUBECTLGETLRESTFORMAT'></a>KUBECTL GET LREST FORMAT
 
 | Name          | Description                                             |
 |---------------|---------------------------------------------------------|
@@ -145,13 +145,13 @@ See also the [Quick Start](./usecase/README.md) for the shortest `lrest lrpdb` s
 | PDB:CRD       | Number of PDB and CRD (target config #PDB=#CRD)         |
 | TNS STRING    | CDB TNS string                                          |
 
-## 2. <a name='STEPBYSTEPCONFIGURATION'></a>STEP BY STEP CONFIGURATION
+## 2. <a id='step-by-step-configuration' name='STEPBYSTEPCONFIGURATION'></a>STEP BY STEP CONFIGURATION
 
 Prepare the environment and deploy the Oracle AI Database Operator and supporting infrastructure for the PDB lifecycle.
 
 Complete the following steps in order:
 
-### 2.1. <a name='MULTIPLENAMESPACESETUP'></a>MULTIPLE NAMESPACE SETUP
+### 2.1. <a id='multiple-namespace-setup' name='MULTIPLENAMESPACESETUP'></a>MULTIPLE NAMESPACE SETUP
 
 Before configuring the controllers, ensure that the Oracle AI Database Operator (operator) is configured to work with multiple namespaces, as specified in the [README](../../../README.md).
 In this document, each controller is running in a dedicated namespace:
@@ -169,7 +169,7 @@ kubectl set env deployment/oracle-database-operator-controller-manager \
   WATCH_NAMESPACE="${OPERATOR_NS},cdbnamespace,pdbnamespace"
 ```
 
-### 2.2. <a name='APPLYROLEBINDING'></a>APPLY ROLE BINDING
+### 2.2. <a id='apply-role-binding' name='APPLYROLEBINDING'></a>APPLY ROLE BINDING
 
 Apply the following files: [`pdbnamespace_binding.yaml`](./usecase/pdbnamespace_binding.yaml) [`cdbnamespace_binding.yaml`](./usecase/cdbnamespace_binding.yaml)
 
@@ -178,7 +178,7 @@ kubectl apply -f pdbnamespace_binding.yaml
 kubectl apply -f cdbnamespace_binding.yaml
 ```
 
-### 2.3. <a name='CREATETHEOPERATOR'></a>CREATE THE OPERATOR
+### 2.3. <a id='create-the-operator' name='CREATETHEOPERATOR'></a>CREATE THE OPERATOR
 
 Run the following command:
 
@@ -201,7 +201,7 @@ oracle-database-operator-controller-manager-796c9b87df-sckf2   1/1     Running  
 oracle-database-operator-controller-manager-796c9b87df-t4qns   1/1     Running   0          22m
 ```
 
-### 2.4. <a name='CLUSTERROLEANDCLUSTERROLEBINDINGFORNODEPORTSERVICES'></a>CLUSTERROLE AND CLUSTERROLEBINDING FOR NODEPORT SERVICES
+### 2.4. <a id='clusterrole-and-clusterrolebinding-for-nodeport-services' name='CLUSTERROLEANDCLUSTERROLEBINDINGFORNODEPORTSERVICES'></a>CLUSTERROLE AND CLUSTERROLEBINDING FOR NODEPORT SERVICES
 
 To expose services on each node's IP and port (the NodePort), apply `node-rbac.yaml`. Note that this step is not required for LoadBalancer services.
 
@@ -209,7 +209,7 @@ To expose services on each node's IP and port (the NodePort), apply `node-rbac.y
 kubectl apply -f rbac/node-rbac.yaml
 ```
 
-### 2.5. <a name='CONTAINERDATABASESETUP'></a>CONTAINER DATABASE SETUP
+### 2.5. <a id='container-database-setup' name='CONTAINERDATABASESETUP'></a>CONTAINER DATABASE SETUP
 
 On the container database, use the following commands to configure the account for PDB administration:
 
@@ -220,15 +220,15 @@ grant create session to <ADMINUSERNAME> container=all;
 grant sysdba to <ADMINUSERNAME> container=all;
 ```
 
-### 2.6. <a name='CDBCONNECTION'></a>CDB CONNECTION
+### 2.6. <a id='cdb-connection' name='CDBCONNECTION'></a>CDB CONNECTION
 
 This section explains how to specify the CDB connection in the YAML file. There are two ways to identify and configure the target CDB.
 
-#### 2.6.1. <a name='TNSSTRINGSPECIFICATION'></a>TNS STRING SPECIFICATION
+#### 2.6.1. <a id='tns-string-specification' name='TNSSTRINGSPECIFICATION'></a>TNS STRING SPECIFICATION
 
 In this approach, you specify the TNS connection string directly in the LREST creation YAML file. This is the simplest option when the connection details are known and managed explicitly within the deployment configuration.
 
-#### 2.6.2. <a name='TNSNAMES.ORATOPOLOGY'></a>TNSNAMES.ORA TOPOLOGY
+#### 2.6.2. <a id='tnsnames-ora-topology' name='TNSNAMES.ORATOPOLOGY'></a>TNSNAMES.ORA TOPOLOGY
 
 Alternatively, you can create a ConfigMap containing the contents of the tnsnames.ora file. After the ConfigMap is created, the connection can be configured in the YAML file by referencing the appropriate TNS alias defined in tnsnames.ora.
 
@@ -243,11 +243,11 @@ kubectl  create configmap tnscfgmp --from-file=tnsnames.ora   -n cdbnamespace
 [...]
 ```
 
-### 2.7. <a name='HOST:PORT'></a>HOST:PORT
+### 2.7. <a id='host-port' name='HOST:PORT'></a>HOST:PORT
 
 CDB connections based on host and port coordinates are no longer supported.
 
-### 2.8. <a name='CDBCREDENTIALS'></a>CDB CREDENTIALS
+### 2.8. <a id='cdb-credentials' name='CDBCREDENTIALS'></a>CDB CREDENTIALS
 
 **ADMINUSERNAME** credentials are stored in Kubernetes Secrets. You can choose one of the following approaches to protect secrets containing database passwords:
 
@@ -278,7 +278,7 @@ Specify the attribute **passwordProtection** on `lrest` and `lrpdb` resources as
 
 > NOTE: The `pdbusr` credential can only be stored in a standard or OpenSSL3-encrypted Secret, because the LRPDB CRD does not own any pod. Because this information is not necessary for PDB lifecycle management, Oracle recommends that you delete the Secret.
 
-#### 2.8.1 <a name='OPENSSL3EXAMPLE'></a>OPENSSL3 EXAMPLE
+#### 2.8.1 <a id='openssl3-example' name='OPENSSL3EXAMPLE'></a>OPENSSL3 EXAMPLE
 
 This approach creates a key pair for encryption, as described in the following steps. Note that
 LREST controllers support only private keys in PKCS#8 format. After creation, the keys must be stored as Secrets. The CDB namespace contains both the private and public keys; PDB namespaces contain only the private key.
@@ -367,7 +367,7 @@ passwordProtection: OPENSSL3
       key: "privateKey"
 ```
 
-#### 2.8.2. <a name='NATIVEEXAMPLE'></a>NATIVE EXAMPLE
+#### 2.8.2. <a id='native-example' name='NATIVEEXAMPLE'></a>NATIVE EXAMPLE
 
 In this case, setting **passwordProtection** to **NATIVE** is enough. No other action is required; just create Secrets for the CDB admin user in the CDB namespace and for the PDB admin credentials in the PDB namespace.
 
@@ -378,7 +378,7 @@ kubectl create secret generic pdbusr --from-literal=e_pdbusr.txt=[PDBUSERNAME ] 
 kubectl create secret generic pdbpwd --from-literal=e_pdbpwd.txt=[PDBUSERNAME PASSWORD] -n  pdbnamespace
 ```
 
-#### 2.8.3. <a name='ORAPKIEXAMPLE'></a>ORAPKI EXAMPLE
+#### 2.8.3. <a id='orapki-example' name='ORAPKIEXAMPLE'></a>ORAPKI EXAMPLE
 
 To use **Oracle Wallet**, make sure that the **orapki** software is available on your client, set **passwordProtection** to **ORAPKI**, and then execute the steps in the following section.
 
@@ -455,7 +455,7 @@ passwordProtection: ORAPKI
       secretName: "orawallet"
 ```
 
-### 2.10. <a name='CREATELRESTPOD'></a>CREATE LREST POD
+### 2.10. <a id='create-lrest-pod' name='CREATELRESTPOD'></a>CREATE LREST POD
 
 To create the REST pod and monitor its processing, use the `yaml` file [`create_lrest_pod.yaml`](./usecase/create_lrest_pod.yaml)
 
@@ -465,12 +465,12 @@ Example output:
 
 ```text
 --> for amd64
-lrestImage: container-registry.oracle.com/database/operator:lrest-241210-amd64
+lrestImage: container-registry.oracle.com/database/operator:lrest_2.3.0_amd64
 ```
 
 ```text
 --> for arm64
-lrestImage: container-registry.oracle.com/database/operator:lrest-241210-arm64
+lrestImage: container-registry.oracle.com/database/operator:lrest_2.3.0_arm64
 ```
 
 ```bash
@@ -551,7 +551,7 @@ Parameter list
 |  Name                   | Description                                                                   |
 |-------------------------|-------------------------------------------------------------------------------|
 |cdbName                  | Name of the container database (db)                                           |
-|lrestImage (DO NOT EDIT) | **container-registry.oracle.com/database/lrest-dboper:latest** use the latest label available on OCR |
+|lrestImage (DO NOT EDIT) | **container-registry.oracle.com/database/operator:lrest_2.3.0_amd64** use the latest label available on OCR |
 |dbTnsurl                 | The TNS alias string used to connect to the CDB. Remove all whitespace from the string  |
 |deletePdbCascade         | Delete all PDBs associated with a CDB resource when the CDB resource is dropped   |
 |autodiscover             | Boolean parameter: enable automatic CRD/LRPDB creation if a PDB is manually created through the CLI |
@@ -562,7 +562,7 @@ Parameter list
 |clusterip                | Assign a cluster IP                                 |
 |trace_level_client       | Turn on the SQL*Net **trace_level_client**          |
 
-### 2.11. <a name='OPENSHIFTCONFIGURATION'></a>OPENSHIFT CONFIGURATION
+### 2.11. <a id='openshift-configuration' name='OPENSHIFTCONFIGURATION'></a>OPENSHIFT CONFIGURATION
 
 Deploy on OpenShift with the proper security context.
 
@@ -588,7 +588,7 @@ metadata:
 [...]
 ```
 
-### 2.12. <a name='CREATEPDB'></a>CREATE PDB  
+### 2.12. <a id='create-pdb' name='CREATEPDB'></a>CREATE PDB
 
 To create a pluggable database, apply the YAML file [`create_pdb1_resource.yaml`](./usecase/create_pdb1_resource.yaml).
 
@@ -645,7 +645,7 @@ SQL>
 
 > NOTE:  
 >
-#### 2.12.1. <a name='PDBCONFIGMAP'></a>PDB CONFIG MAP
+#### 2.12.1. <a id='pdb-config-map' name='PDBCONFIGMAP'></a>PDB CONFIG MAP
 
 The **pdbconfigmap** parameter specifies a Kubernetes `ConfigMap` with init PDB parameters. The ConfigMap payload has the following format:
 
@@ -705,7 +705,7 @@ test_invalid_parameter;16;spfile
 | MPWARN  | 0x00000008| Map applied with warnings                         |
 | MPINIT  | 0x00000010| ConfigMap init                                    |
 
-### 2.13. <a name='OPENPDB'></a>OPEN PDB
+### 2.13. <a id='open-pdb' name='OPENPDB'></a>OPEN PDB
 
 To open the PDB, use the file [`open_pdb1_resource.yaml`](./usecase/open_pdb1_resource.yaml):
 
@@ -734,7 +734,7 @@ kubectl patch lrpdb [lrpdb_resource_name] -n [ppdb_namespace] -p \
                 '{"spec":{"pdbState":"OPEN","modifyOption":"READ WRITE","modifyOption2":"NONE"}}' --type=merge
 ```
 
-### 2.14. <a name='CLOSEPDB'></a>CLOSE PDB
+### 2.14. <a id='close-pdb' name='CLOSEPDB'></a>CLOSE PDB
 
 To close the PDB, use the file [`close_pdb1_resource.yaml`](./usecase/close_pdb1_resource.yaml):
 
@@ -762,7 +762,7 @@ kubectl patch lrpdb [lrpdb_resource_name] -n [ppdb_namespace] -p \
            '{"spec":{"pdbState":"CLOSE","modifyOption":"IMMEDIATE"}}' --type=merge
 ```
 
-### 2.15. <a name='CLONEPDB'></a>CLONE PDB
+### 2.15. <a id='clone-pdb' name='CLONEPDB'></a>CLONE PDB
 
 To clone the PDB, use the file [`clone_pdb1_resource.yaml`](./usecase/clone_pdb1_resource.yaml):
 
@@ -786,7 +786,7 @@ kubectl apply -f clone_pdb1_resource.yaml
 |passwordProtection       | NATIVE/OPENSSL3                                                               |
 |cdbPrvKey                | If passwordProtection = OPENSSL3: Secret containing the private key           |
 
-### 2.16. <a name='UNPLUGPDB'></a>UNPLUG PDB
+### 2.16. <a id='unplug-pdb' name='UNPLUGPDB'></a>UNPLUG PDB
 
 To unplug the PDB, use the file [`unplug_pdb1_resource.yaml`](./usecase/unplug_pdb1_resource.yaml):
 
@@ -803,7 +803,7 @@ To unplug the PDB, use the file [`unplug_pdb1_resource.yaml`](./usecase/unplug_p
 |passwordProtection       | NATIVE/OPENSSL3                                                               |
 |cdbPrvKey                | If passwordProtection = OPENSSL3: Secret containing the private key           |
 
-### 2.17. <a name='PLUGPDB'></a>PLUG PDB
+### 2.17. <a id='plug-pdb' name='PLUGPDB'></a>PLUG PDB
 
 To plug in the PDB, use the file [`plug_pdb1_resource.yaml`](./usecase/plug_pdb1_resource.yaml). In this example, we plug in the PDB that was unplugged in the previous step:
 
@@ -823,7 +823,7 @@ To plug in the PDB, use the file [`plug_pdb1_resource.yaml`](./usecase/plug_pdb1
 |passwordProtection       | NATIVE/OPENSSL3                                                               |
 |cdbPrvKey                | If passwordProtection = OPENSSL3: Secret containing the private key           |
 
-### 2.18. <a name='DELETEPDB'></a>DELETE PDB
+### 2.18. <a id='delete-pdb' name='DELETEPDB'></a>DELETE PDB
 
 To delete the PDB, use the file [`delete_pdb1_resource.yaml`](./usecase/delete_pdb1_resource.yaml).
 
@@ -862,7 +862,7 @@ pdb1                 pdbdev     READ_WRITE true
 pdb2                 pdbprd     MOUNTED    true  
 ```
 
-## 3. <a name='PDBAPPLICATIONUSERCREATION'></a>PDB APPLICATION USER CREATION
+## 3. <a id='pdb-application-user-creation' name='PDBAPPLICATIONUSERCREATION'></a>PDB APPLICATION USER CREATION
 
 Application PDB users must be created using secrets to protect credentials. Once the users are created, the secret is automatically deleted. The secret used to create users on the PDB follows the schema below.
 
@@ -915,7 +915,7 @@ The Secret can be specified in the YAML file during PDB creation or applied late
 
 > Note that error  on creation is a non stopping event, get the error details in the operator logfiles and in the event history
 
-## 4. <a name='SQLPLSQLSCRIPTEXECUTION'></a>SQL/PLSQL SCRIPT EXECUTION
+## 4. <a id='sql-plsql-script-execution' name='SQLPLSQLSCRIPTEXECUTION'></a>SQL/PLSQL SCRIPT EXECUTION
 
 PL/SQL and SQL scripts can be stored in a Kubernetes ConfigMap. Each block can be tagged with a label, as described in the example.
 
@@ -941,7 +941,7 @@ data:
 
 The SQL and PL/SQL code must be indented using tabs (Makefile style). The code blocks are executed in alphabetical tag order.
 
-### 4.1. <a name='APPLYPLSQLCONFIGMAP'></a>APPLY PL/SQL CONFIG MAP
+### 4.1. <a id='apply-plsql-config-map' name='APPLYPLSQLCONFIGMAP'></a>APPLY PL/SQL CONFIG MAP
 
 ```bash
 kubectl patch lrpdb pdb1 -n pdbnamespace -p '{"spec":{"codeconfigmap":"<config_map_name>"}}' --type=merge
@@ -972,7 +972,7 @@ The message format for **APPLYSQL** is `CODE:SQLCODE '[<tagname>]':'<PLSQL RETUR
 
 > Do not use this capability to create PDB users; ConfigMaps are not intended to protect sensitive data in the same way that Secrets are.
 
-### 4.2. <a name='LIMITATIONS'></a>LIMITATIONS
+### 4.2. <a id='limitations' name='LIMITATIONS'></a>LIMITATIONS
 
 * All objects in the PL/SQL configuration map must be represented in the form `<owner>.<object_name>`. Due to this constraint, it is not possible to rename the table.
 
@@ -993,9 +993,9 @@ Example output:
 
 * The number of code lines is limited by the `ConfigMap` capability. To work around this limitation, you can use more configuration maps.
 
-## 5. <a name='TROUBLESHOOTING'></a>TROUBLESHOOTING
+## 5. <a id='troubleshooting' name='TROUBLESHOOTING'></a>TROUBLESHOOTING
 
-### 5.1. <a name='GetRidofErrorStatus'></a>Get Rid of Error Status
+### 5.1. <a id='get-rid-of-error-status' name='GetRidofErrorStatus'></a>Get Rid of Error Status
 
 If an operation fails, you can manually resolve the issue and then reset the bitmask status to rerun the operation. For example, the unplug command may fail because the XML file already exists. In this case, the unplug operation returns ORA-65170 and PDBUPE errors. After manually removing the file, you can reset the bitmask status and retry the operation.
 
@@ -1031,7 +1031,7 @@ pdb1   DB12       pdbdev     MOUNTED     0.80G      close:[ORA-65170]    NONE   
 /usr/bin/kubectl patch lrpdb pdb1 -n pdbnamespace -p '{"spec":{"pdbState":"RESET","resetstrstate":"|PDBCRT|PDBOPN|FNALAZ|SPRCZL"}}'  --type=merge
 ```
 
-### 5.2. <a name='TRACELEVEL'></a>TRACE LEVEL
+### 5.2. <a id='trace-level' name='TRACELEVEL'></a>TRACE LEVEL
 
 You can enable **fine-grained trace** using the bitmask parameter ``tracelevel``.
 
@@ -1063,7 +1063,7 @@ You can set the parameter at the YAML level or with `kubectl patch`. Suppose you
  kubectl patch lrpdb pdb1 -n pdbnamespace -p '{"spec":{"tracelevel":8193}}' --type=merge
 ```
 
-## 6. <a name='UPGRADEEXISTINGINSTALLATION'></a>UPGRADE EXISTING INSTALLATION
+## 6. <a id='upgrade-existing-installation' name='UPGRADEEXISTINGINSTALLATION'></a>UPGRADE EXISTING INSTALLATION
 
 Upgrade your environment to the latest controller version using the autodiscover feature.
 
@@ -1117,11 +1117,11 @@ Check that the `lrpdb` resource exists.
 kubectl patch lrest cdb-dev -n <lrestresname> -p '{"spec":{"autodiscover":false}}' --type=merge
 ```
 
-## 7. <a name='DEPLOYMULTITENANTCONTROLLERSONACDBWITHEXISTINGPDBS'></a>DEPLOY MULTITENANT CONTROLLERS ON A CDB WITH EXISTING PDBS
+## 7. <a id='deploy-multitenant-controllers-on-a-cdb-with-existing-pdbs' name='DEPLOYMULTITENANTCONTROLLERSONACDBWITHEXISTINGPDBS'></a>DEPLOY MULTITENANT CONTROLLERS ON A CDB WITH EXISTING PDBS
 
 * To deploy multitenant controllers on a container database with existing PDBs, start the previous procedure at step (**A**).
 
-## 8. <a name='KNOWNISSUES'></a>KNOWN ISSUES
+## 8. <a id='known-issues' name='KNOWNISSUES'></a>KNOWN ISSUES
 
 * Error message `ORA-01005` is not reported in the `lrest` database login phase if the password is mistakenly set to null. The trace log shows the message ORA-1012.
 

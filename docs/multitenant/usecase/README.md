@@ -1,16 +1,16 @@
 <!-- vscode-markdown-toc -->
-1. [Prerequisites](#Prerequisites)
-2. [Operator setup](#Operatorsetup)
-3. [Secrets creation](#Secretscreation)
-4. [YAML file creation](#Yamlfilecreation)
-5. [Working with single instance database controller](#Workingwithsingleinstancedatabasecontroller)
-6. [Run testcase](#Runtestcase)
-7. [Makefile targets table](#Makefiletargetstable)
-8. [Diag commands and troubleshooting](#Diagcommandsandtroubleshooting)
-   1. [Connect to rest server pod](#Connecttorestserverpod)
-   2. [LREST pod log](#Lrestpodlog)
-   3. [Monitor control plane](#Monitorcontrolplane)
-   4. [CRD details](#Crddetails)
+1. [Prerequisites](#prerequisites)
+2. [Operator setup](#operator-setup)
+3. [Secrets creation](#secrets-creation)
+4. [YAML file creation](#yaml-file-creation)
+5. [Working with single instance database controller](#single-instance-database-controller)
+6. [Run testcase](#run-testcase)
+7. [Makefile targets table](#makefile-targets-table)
+8. [Diag commands and troubleshooting](#diag-commands-troubleshooting)
+   1. [Connect to rest server pod](#connect-to-rest-server-pod)
+   2. [LREST pod log](#lrest-pod-log)
+   3. [Monitor control plane](#monitor-control-plane)
+   4. [CRD details](#crd-details)
 
 <!-- vscode-markdown-toc-config
 	numbering=true
@@ -69,7 +69,7 @@ OCRP...................:[oracle container registry p.]
 
 > Read file **[QUICK SETUP EXAMPLE](./QUICK_SETUP.md)** to configure multitenant controller environment:
 
-## 1. <a name='Prerequisites'></a>Prerequisites
+## 1. <a id='prerequisites' name='Prerequisites'></a>Prerequisites
 
 * Ensure that **kubectl** is properly installed on your client.
 * Even if the makefile automation, read carefully the [operator installation page](../../../../docs/installation/OPERATOR_INSTALLATION_README.md). (role binding,webcert,etc)
@@ -85,7 +85,7 @@ grant create session to restdba container=all;
 grant sysdba to restdba container=all;
 ```
 
-## 2. <a name='Operatorsetup'></a>Operator setup
+## 2. <a id='operator-setup' name='Operatorsetup'></a>Operator setup
 
 ```bash
 make opsetup
@@ -102,7 +102,7 @@ The make target **make opsetup** does the following actions:
 
 👉 **If your are running on Openshift you need to manually apply the [service context file](./security_context.yaml)**
 
-## 3. <a name='Secretscreation'></a>Secrets creation
+## 3. <a id='secrets-creation' name='Secretscreation'></a>Secrets creation
 
 ```bash
 make secrets
@@ -110,7 +110,7 @@ make secrets
 
 **make secrets** creates secrets encrypting the credential specified in the parameters
 
-## 4. <a name='Yamlfilecreation'></a>Yaml file creation
+## 4. <a id='yaml-file-creation' name='Yamlfilecreation'></a>Yaml file creation
 
 ```bash
 make genyaml
@@ -118,7 +118,7 @@ make genyaml
 
 **make genyaml** generates the required `yaml` files to work with multitenant controllers.
 
-## 5. <a name='Workingwithsingleinstancedatabasecontroller'></a>Working with single instance database controller
+## 5. <a id='single-instance-database-controller' name='Workingwithsingleinstancedatabasecontroller'></a>Working with single instance database controller
 
 If an external database is not available to test multitenant controller is possible to leverage on **sidb** controller in order to have a single instance database available on the kubernetes cluster. After operator setup execute the following steps to deploy a sidb.
 
@@ -130,7 +130,7 @@ If an external database is not available to test multitenant controller is possi
   * create sidb container with a running database
   * create lrest dba user on the database
 
-## 5. <a name='Runtestcase'></a>Run testcase
+## 5. <a id='run-testcase' name='Runtestcase'></a>Run testcase
 
 ```bash
 make runall00
@@ -138,7 +138,7 @@ make runall00
 
 You can run **make runall00** to test all the functionality the multitenant controller
 
-## 6. <a name='Makefiletargetstable'></a>Makefile targets table
+## 6. <a id='makefile-targets-table' name='Makefiletargetstable'></a>Makefile targets table
 
 |TARGET          |DESCRIBE                                                              |
 |----------------|----------------------------------------------------------------------|
@@ -197,15 +197,15 @@ You can run **make runall00** to test all the functionality the multitenant cont
 |cleanlrest      | drop lrest resource                                                  |
 |probetest       | test liveness                                                        |
 
-## 7. <a name='Diagcommandsandtroubleshooting'></a>Diag commands and troubleshooting
+## 7. <a id='diag-commands-troubleshooting' name='Diagcommandsandtroubleshooting'></a>Diag commands and troubleshooting
 
-### 7.1. <a name='Connecttorestserverpod'></a>Connect to rest server pod
+### 7.1. <a id='connect-to-rest-server-pod' name='Connecttorestserverpod'></a>Connect to rest server pod
 
 ```bash
 /usr/bin/kubectl exec   <podname> -n <namespace> -it -- /bin/bash
 ```
 
-### 7.2. <a name='Lrestpodlog'></a>Lrest pod log
+### 7.2. <a id='lrest-pod-log' name='Lrestpodlog'></a>Lrest pod log
 
 ```bash
 kubectl logs  `kubectl get pods -o custom-columns=:metadata.name -n cdbnamespace --no-headers ` -n cdbnamespace
@@ -225,7 +225,7 @@ NAME                     READY   STATUS    RESTARTS      AGE
 cdb-dev-lrest-rs-fnw99   1/1     Running   1 (17h ago)   18h
 ```
 
-### 7.3. <a name='Monitorcontrolplane'></a>Monitor control plane
+### 7.3. <a id='monitor-control-plane' name='Monitorcontrolplane'></a>Monitor control plane
 
 ```bash
 kubectl logs -f -l control-plane=controller-manager -n oracle-database-operator-system
@@ -253,7 +253,7 @@ I1029 10:07:20.189724       1 leaderelection.go:250] attempting to acquire leade
 2024-10-29T16:49:15Z    INFO    lrpdb-webhook   Setting default values in LRPDB spec for : lrpdb1
 ```
 
-### 7.4. <a name='Crddetails'></a>Crd details
+### 7.4. <a id='crd-details' name='Crddetails'></a>Crd details
 
 Use the **describe** option to obtain `crd` information
 
