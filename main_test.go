@@ -47,3 +47,23 @@ func TestOperatorWarningHandlerSuppressesOracleRestDataServiceDeprecation(t *tes
 		t.Fatalf("expected other API warnings to be delegated, got %v", delegate.messages)
 	}
 }
+
+func TestParseReconcileIntervalValue(t *testing.T) {
+	tests := []struct {
+		input string
+		want  int64
+	}{
+		{input: "", want: 15},
+		{input: "0", want: 15},
+		{input: "-5", want: 15},
+		{input: "not-a-number", want: 15},
+		{input: "9223372037", want: 15},
+		{input: "30", want: 30},
+		{input: "9223372036", want: 9223372036},
+	}
+	for _, tt := range tests {
+		if got := parseReconcileIntervalValue(tt.input); got != tt.want {
+			t.Errorf("parseReconcileIntervalValue(%q) = %d, want %d", tt.input, got, tt.want)
+		}
+	}
+}
