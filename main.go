@@ -48,7 +48,9 @@ import (
 	"crypto/tls"
 	"flag"
 	"fmt"
+	"math"
 	"io"
+	"math"
 	"os"
 	"strconv"
 	"strings"
@@ -660,11 +662,14 @@ func setupIndexes(mgr ctrl.Manager) error {
 
 // parseReconcileInterval reads RECONCILE_INTERVAL and falls back to 15.
 func parseReconcileInterval() int64 {
-	interval := os.Getenv("RECONCILE_INTERVAL")
+	return parseReconcileIntervalValue(os.Getenv("RECONCILE_INTERVAL"))
+}
+
+func parseReconcileIntervalValue(interval string) int64 {
 	i, err := strconv.ParseInt(interval, 10, 64)
-	if err != nil {
+	if err != nil || i <= 0 || i > math.MaxInt64/int64(time.Second) {
 		i = 15
-		setupLog.Info("setting default reconcile period for database-controller", "Secs", i)
+		setupLog.Info("setting default reconcile period for database-controller", "RECONCILE_INTERVAL", interval, "Secs", i)
 	}
 	return i
 }
