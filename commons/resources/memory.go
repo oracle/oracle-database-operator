@@ -3,6 +3,7 @@ package resources
 
 import (
 	"fmt"
+	"math"
 	"regexp"
 	"strconv"
 	"strings"
@@ -30,6 +31,9 @@ func ValidateMemorySize(sizeStr string) error {
 	matched, _ := regexp.MatchString(`^\d+(Gi|Mi|G|M)$`, sizeStr)
 	if !matched {
 		return fmt.Errorf("memory size must be of form <number>[M|G|Mi|Gi], e.g., 3G, 1024M, 16Gi")
+	}
+	if strings.TrimLeft(strings.TrimRight(sizeStr, "GiM"), "0") == "" {
+		return fmt.Errorf("memory size must be greater than zero")
 	}
 	return nil
 }
@@ -68,6 +72,12 @@ func ParseMemoryBytes(memStr string) (int64, error) {
 		return 0, fmt.Errorf("invalid numeric value in %s", memStr)
 	}
 
+	if num <= 0 {
+		return 0, fmt.Errorf("memory size must be greater than zero")
+	}
+	if num > math.MaxInt64/multiplier {
+		return 0, fmt.Errorf("memory size %q overflows int64", memStr)
+	}
 	return num * multiplier, nil
 }
 
@@ -78,6 +88,9 @@ func ParseBytesOrMemory(val string) (int64, error) {
 		return 0, nil
 	}
 	if v, err := strconv.ParseInt(trimmed, 10, 64); err == nil {
+		if v < 0 {
+			return 0, fmt.Errorf("memory size must not be negative")
+		}
 		return v, nil
 	}
 	return ParseMemoryBytes(trimmed)
