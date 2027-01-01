@@ -205,3 +205,52 @@ func TestCalculateOracleSysctlsDerivedFallback(t *testing.T) {
 		t.Fatalf("expected derived fallback to pass, got err: %v", err)
 	}
 }
+
+func TestParseMemoryBytesValidation(t *testing.T) {
+	tests := []struct {
+		name    string
+		input   string
+		want    int64
+		wantErr bool
+	}{
+		{name: "empty is unset", input: "", want: 0},
+		{name: "gibibytes", input: "2Gi", want: 2 << 30},
+		{name: "largest whole GiB", input: "8589934591Gi", want: 8589934591 << 30},
+		{name: "overflowing GiB", input: "9000000000Gi", wantErr: true},
+		{name: "just above largest whole GiB", input: "8589934592Gi", wantErr: true},
+		{name: "negative", input: "-2Gi", wantErr: true},
+		{name: "zero", input: "0Gi", wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := ParseMemoryBytes(tt.input)
+			if tt.wantErr {
+				if err == nil {
+					t.Fatalf("ParseMemoryBytes(%q) = %d, want error", tt.input, got)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("ParseMemoryBytes(%q) returned error: %v", tt.input, err)
+			}
+			if got != tt.want {
+				t.Errorf("ParseMemoryBytes(%q) = %d, want %d", tt.input, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestParseBytesOrMemoryRejectsNegativeRawBytes(t *testing.T) {
+	if got, err := ParseBytesOrMemory("-5"); err == nil {
+		t.Fatalf("ParseBytesOrMemory(%q) = %d, want error", "-5", got)
+	}
+}
+
+func TestValidateMemorySizeRejectsZero(t *testing.T) {
+	if err := ValidateMemorySize("0Gi"); err == nil {
+		t.Fatal("ValidateMemorySize(\"0Gi\") returned nil, want error")
+	}
+	if err := ValidateMemorySize("1Gi"); err != nil {
+		t.Fatalf("ValidateMemorySize(\"1Gi\") returned error: %v", err)
+	}
+}
